@@ -2,20 +2,27 @@
 
 Fast, zero-dependency universal on-demand project runner in **Go**.
 
-Stop guessing whether a repo uses `npm`, `pnpm`, `yarn`, `bun`, `uv`, `poetry`, `go`, `cargo`, or `make`. Run `runx dev`, `runx test`, `runx build`, or `runx lint` in any directory.
+Stop guessing whether a repo uses `npm`, `pnpm`, `yarn`, `bun`, `uv`, `poetry`, `.venv`, `go`, `cargo`, `dotnet`, `gradle`, `mvn`, `composer`, `bundle`, `just`, `task`, `make`, or `docker compose`. Run `runx auto`, `runx dev`, `runx test`, `runx verify`, or `runx build` in any directory.
 
 ## Features
 
 - **Single Binary, Zero Dependencies:** Pure Go standard library, runs in milliseconds.
-- **Auto-Detects Ecosystems & Lockfiles:**
-  - `.runx.json` / `runx.json` (custom project overrides)
-  - **Node.js** (`package.json` + `pnpm-lock.yaml` / `yarn.lock` / `bun.lock*` / `npm`)
-  - **Go** (`go.mod` + `cmd/*` detection)
-  - **Python** (`pyproject.toml` / `requirements.txt` + `uv.lock` / `poetry.lock`)
-  - **Rust** (`Cargo.toml`)
-  - **Make** (`Makefile`)
-- **Smart Aliases:** `runx dev` automatically falls back to `start` / `run` / `serve` when appropriate.
-- **Pass-Through Args & Dry Run:** `runx test --dry -- -v` or `runx ls --json` for scripts and AI coding agents.
+- **Deep Ecosystem & Entrypoint Detection:**
+  - `.runx.json` / `runx.json` (explicit overrides, `"default"` task, and `"env"` variables)
+  - **Task Runners:** `justfile` (`just`), `Taskfile.yml` (`task`), `Makefile` (`make`)
+  - **Node.js:** `package.json` (`packageManager` + lockfiles `pnpm`/`yarn`/`bun`/`npm`) + automatic `vite`/`next`/`astro`/`vitest`/`jest`/`tsc`/`biome` fallbacks
+  - **Go:** `go.mod` + `cmd/*` binary matching + `.golangci.yml` detection
+  - **Python:** `pyproject.toml` / `requirements.txt` / `manage.py` + `uv.lock` / `poetry.lock` / `.venv` auto-detection + FastAPI `FastAPI()` / Django / Streamlit / pytest / ruff / mypy / pyright detection
+  - **Rust:** `Cargo.toml` (distinguishes binary vs library crates)
+  - **.NET / Java / PHP / Ruby:** `*.csproj`/`*.sln`, Gradle/Maven (`./gradlew`, `./mvnw`), Laravel `artisan`/`composer.json`, `Gemfile`/Rails/RSpec
+  - **Docker:** `compose.yml` / `docker-compose.yml` / `Dockerfile` (`up`, `down`, `logs`, `build`)
+- **Smart Commands:**
+  - `runx auto` — picks and runs the primary entrypoint (`default` -> `dev` -> `start` -> `serve` -> `run` -> `up` -> `test` -> `build`)
+  - `runx verify` — runs `lint` -> `typecheck` -> `test` -> `build` in sequence
+  - `runx which <task>` — shows exact resolved command, stack, and source
+  - `runx doctor` — verifies required runtimes exist in `PATH`
+  - `runx init` — generates a starter `.runx.json` from detected tasks
+- **Pass-Through Args, `.env` Loading, Dry Run & JSON:** `--dry`, `--env-file .env`, `--stack <name>`, `--json`, `-- <extra_args...>`.
 
 ## Installation
 
@@ -32,34 +39,40 @@ go build -trimpath -ldflags="-s -w" -o runx.exe ./cmd/runx
 ## Quick Start
 
 ```bash
-# List detected stacks and tasks in the current repo
+# List all detected stacks and tasks
 runx
 
-# Run common tasks
-runx dev
-runx test
-runx build
-runx lint
+# Smart-pick and run the primary entrypoint
+runx auto
 
-# Print the resolved command without executing
-runx test --dry
+# Run full local verification pipeline (lint -> typecheck -> test -> build)
+runx verify
 
-# Pass extra arguments to the underlying runner
-runx test -- -v -run TestFoo
+# Inspect what 'runx dev' will run
+runx which dev
 
-# Target a specific stack in polyglot repos
-runx build --stack go
+# Check that required tools are installed
+runx doctor
 
-# JSON output for AI agents & scripts
-runx ls --json
+# Generate .runx.json
+runx init
+
+# Load .env and pass extra args
+runx test --env-file .env -- -v
 ```
 
 ## Custom `.runx.json`
 
 ```json
 {
-  "dev": "air -c .air.toml",
-  "test": ["go", "test", "-race", "./..."]
+  "default": "dev",
+  "env": {
+    "PORT": "8080"
+  },
+  "tasks": {
+    "dev": "air -c .air.toml",
+    "test": ["go", "test", "-race", "./..."]
+  }
 }
 ```
 
